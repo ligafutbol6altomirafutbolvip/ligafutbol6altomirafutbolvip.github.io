@@ -485,6 +485,7 @@ dialog.pcard[open]{animation:fadein .2s ease}
   <div class="panel" id="pxview"></div>
   <div class="panel star" id="pxstar" hidden></div>
   <div class="panel" id="pxapl" hidden></div>
+  <div class="panel" id="pxcarta"></div>
   <div class="grid2">
     <div class="panel" id="pxsanc"></div>
     <div class="panel" id="pxlast"></div>
@@ -1108,6 +1109,21 @@ function finalRes(){ const F=(DATA.playoffs||{}).final; const c=pWinner(F); retu
 const QF_SEEDS=[[2,7],[3,6],[4,5]];
 function seedOf(id){ const i=table().findIndex(r=>r.id===id); return i<0?99:i+1; }
 function qWinner(m){ if(!m||m.hs==null||m.as==null) return null; if(m.hs!==m.as) return m.hs>m.as?m.home:m.away; return seedOf(m.home)<seedOf(m.away)?m.home:m.away; }
+let CARTA=null;
+function renderCarta(){
+  const el=document.getElementById("pxcarta"); if(!el) return;
+  const cur=(CARTA&&T[CARTA])?CARTA:(MY||DATA.teams[0].id);
+  const pend=allMatches.filter(m=>!played(m)&&(m.home===cur||m.away===cur)).sort((a,b)=>a.j-b.j);
+  const URL="https://altomira.taykus.com/bookings/31";
+  const opts=DATA.teams.map(t=>`<option value="${t.id}"${t.id===cur?" selected":""}>${esc(t.name)}</option>`).join("");
+  const fixed=m=>(postponed(m)&&m.newDate)||(!postponed(m)&&m.day&&m.time);
+  const est=m=>postponed(m)?(m.newDate?`<span class="chip warn">Aplazado · ${esc(fmtDate(m.newDate))}${m.newTime?" · "+esc(m.newTime):""}</span>`:`<span class="chip warn">Aplazado · pídelo</span>`):(m.day&&m.time?`<span class="chip">Fijado · ${esc(dayTxt(m))} · ${esc(m.time)}</span>`:`<span class="chip">Libre para pedir</span>`);
+  el.innerHTML=`<h3 style="margin-bottom:6px">Liga a la carta · pide tu partido</h3>
+  <p style="margin:0 0 10px;color:var(--muted);font-size:14px">Podéis jugar cualquier partido que os quede, en el orden que queráis. 1) El delegado lo pide en el enlace (gratis, como mínimo 24 h antes y hasta 14 días). 2) El delegado rival se apunta en la misma reserva. 3) El árbitro se une y queda oficial. Si el rival no se une 24 h antes, se cae sola. Mejores horas: sábado y domingo de 11:00 a 14:00, sábado por la tarde y viernes desde las 19:00.</p>
+  <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span style="font-weight:600">Mi equipo</span><select id="cartasel" style="padding:6px 8px;border-radius:8px">${opts}</select></label>
+  ${pend.length?pend.map(m=>{const r=m.home===cur?m.away:m.home;return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span>J${m.j} · contra <b>${esc(T[r].name)}</b></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${est(m)}${fixed(m)?"":`<a class="chip" style="background:var(--accent,#3AAA35);color:#fff;text-decoration:none;font-weight:700" href="${URL}" target="_blank" rel="noopener">Pedir partido</a>`}</span></div>`;}).join(""):`<div style="color:var(--muted)">No le quedan partidos pendientes.</div>`}`;
+}
+document.addEventListener("change",e=>{ if(e.target&&e.target.id==="cartasel"){ CARTA=e.target.value; renderCarta(); } });
 function renderPlayoffs(){
   const P=DATA.playoffs||{}; const rows=table(); const regDone=!nextJ();
   const idAt=n=>rows[n-1]?.id;
@@ -1233,7 +1249,7 @@ document.getElementById("bsheet").addEventListener("click",e=>{ if(e.target.id==
 TABS.forEach(t=>t.addEventListener("click",()=>{show(t.dataset.t);if(history.replaceState)history.replaceState(null,"","#"+t.dataset.t)}));
 
 function renderAll(){
-renderMeta();renderSkips();renderAvisos();renderMine();renderProxima();renderTable();renderPlayoffs();renderMVP();renderPuskas();renderAficion();renderOfertas();renderJ();renderPichichi();renderPichJ();renderZamora();renderRecords();renderIdealRank();renderCards();renderTeams();renderAwards();renderSponsors();
+renderMeta();renderSkips();renderAvisos();renderMine();renderProxima();renderCarta();renderTable();renderPlayoffs();renderMVP();renderPuskas();renderAficion();renderOfertas();renderJ();renderPichichi();renderPichJ();renderZamora();renderRecords();renderIdealRank();renderCards();renderTeams();renderAwards();renderSponsors();
 }
 const sel=document.getElementById("myteam");
 sel.innerHTML=`<option value="">Elige tu equipo</option>`+DATA.teams.map(t=>`<option value="${t.id}"${t.id===MY?" selected":""}>${esc(t.name)}</option>`).join("");
@@ -1249,7 +1265,7 @@ let start=(location.hash||"").slice(1); if(!start){try{start=localStorage.getIte
 show(start||"proxima");
 </script>
 
-<script>(function(){var V='1796828900';
+<script>(function(){var V='1796829500';
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
  if(!j||!j.v||j.v===V)return;
  var q=new URLSearchParams(location.search); if(q.get('v')===j.v)return;
